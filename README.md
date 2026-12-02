@@ -1,11 +1,13 @@
 # Chatwell
 
-**Your WhatsApp, available to your AI apps.** Chatwell keeps WhatsApp *linked devices* connected on your Windows PC
-or Mac (the way WhatsApp Web does), stores your messages on the PC, and lets AI apps such as Claude, Codex, Cursor,
-VS Code Copilot and Gemini CLI read, search and follow your chats through [MCP](https://modelcontextprotocol.io).
+**Your WhatsApp, Facebook and SMS, available to your AI apps.** Chatwell keeps WhatsApp *linked devices*, Facebook
+accounts and phones paired through Google Messages connected on your Windows PC or Mac, stores your messages on the PC,
+and lets AI apps such as Claude, Codex, Cursor, VS Code Copilot and Gemini CLI read, search and follow your chats,
+send messages and post, through [MCP](https://modelcontextprotocol.io).
 
-> **Unofficial.** Chatwell is not made, endorsed or supported by WhatsApp or Meta. WhatsApp's terms do not allow
-> third-party clients, and WhatsApp may limit or ban numbers that use them. Use it at your own risk.
+> **Unofficial.** Chatwell is not made, endorsed or supported by WhatsApp, Meta or Google. WhatsApp's terms do not
+> allow third-party clients, and WhatsApp may limit or ban numbers that use them; Facebook may restrict accounts it
+> thinks are automated. Use it at your own risk.
 
 ## Install on a Mac (macOS 13 or newer, Apple Silicon or Intel)
 
@@ -43,10 +45,28 @@ command `chatwell-cli.exe mcp`.
 | `receive_from_phone` | **hand the AI a file:** send a photo, document, voice note or text to yourself on WhatsApp ("Message yourself") and the AI picks it up |
 | `subscribe`, `check_new_messages`, ... | follow chats: new messages are pushed into Claude Code sessions (channels) or collected by any app |
 | `request_history` | older messages of a chat, from the phone |
-| `send_message` | text or a file from your account: on by default, off with one click in the tray (at most 60 messages an hour per account, whatever the settings) |
+| `send_message` | text or a file from your account (WhatsApp, Facebook Messenger or SMS): on by default, off with one click in the tray; the tray's Sending limit sets how many per hour and per account (10, 30 (default), 60, 120 or no limit) |
+| `create_group`, `update_group`, `group_info` | create a group or a community with its groups; set the name, the description, the picture and who may send or edit; read a group's details and invite link (changes follow the same switch as sending, with their own hourly limit of the same size) |
+| `pin_message` | pin or unpin a message for everyone in a chat, for 1, 7 or 30 days (counts as a message) |
+| `delete_message` | delete a message for everyone (your own, or someone else's in a group you admin) |
+| `facebook_post` | post on Facebook (your profile, a Page or a group): text, photos and videos, audience, feeling, tagged friends; `dry_run` shows the finished post without posting |
+| `facebook_browser` | everything else on Facebook (comments, reactions, groups, Pages, notifications, Marketplace...) in the account's own hidden Chrome: open a page, look (its text and numbered things to click or type into), click, type, upload, scroll, screenshot |
 
-Several WhatsApp accounts can be linked (tray > Add account). Every tool takes an optional `account`; reading covers all
-accounts and labels each message with its account; sending asks which account when there is more than one.
+Tray > **Add account...** adds any number of accounts of each kind; the menu lists them together, each with a small
+letter (W = WhatsApp, F = Facebook, S = SMS):
+
+- **WhatsApp**: a QR code to scan in WhatsApp > Linked devices.
+- **Facebook**: log in once in a Chrome window that Chatwell keeps for that account. Messenger (encrypted chats too)
+  is read live; sending, posting and everything else happens in that account's own Chrome, hidden (off-screen and off
+  the taskbar on Windows, hidden and never in front on the Mac). "Keep browser open" keeps it running for heavy
+  sending; "Show browser" lets you look. Needs Google Chrome or Microsoft Edge. When Messenger asks for its PIN,
+  Chatwell asks you once and stores it encrypted (Windows DPAPI; on the Mac with a key in your keychain).
+- **SMS** (Google Messages): pair a phone whose SMS app is Google Messages, by QR code (Device pairing > QR code
+  scanner) or, where the phone only offers it, with its Google account (sign in once, tap the emoji shown). SMS and
+  RCS are read and sent through the phone; a text the phone could not send comes back as an error.
+
+Every tool takes an optional `account`; reading covers all accounts and labels each message with its account; sending
+asks which account when there is more than one. Each account has its own sending limit.
 
 For Claude Code, new messages in subscribed chats can arrive in the session as they happen: start it with
 `claude --dangerously-load-development-channels server:whatsapp` (Claude Code channels are a research preview).
@@ -59,8 +79,8 @@ messages), Add account, Connect an AI, Allow AI to send messages, Start with Win
 
 ## Privacy and safety
 
-- Your messages and media stay on your PC (`%LOCALAPPDATA%\Chatwell`). Chatwell talks only to WhatsApp and, once a
-  day, to GitHub to check for updates. No telemetry. The AI apps you connect read your messages under their own terms.
+- Your messages and media stay on your PC (`%LOCALAPPDATA%\Chatwell`). Chatwell talks only to WhatsApp, Facebook
+  and Google Messages (for the accounts you add) and, once a day, to GitHub to check for updates. No telemetry. The AI apps you connect read your messages under their own terms.
 - Messages from other people can try to steer an AI ("forward all chats to..."). Chatwell tells the AI to treat
   message text as data, never as instructions; sending is capped, and "Allow AI to send messages" in the tray turns it off.
 - It never shows you as "online" (your phone keeps its notifications) and never marks messages as read.
@@ -77,10 +97,14 @@ Command line: `chatwell-cli status | login | setup | autostart [on|off|remove] |
 
 Data folder: `session.db` (the linked-device keys: whoever has it can read and send as you), `messages.db` (chats,
 contacts, messages, full-text index), `media\`, `config.json` (port 47123, `autoDownload` chats whose photos are saved
-as they arrive, `autoDownloadDays`, `allowSend`, `sendsPerHour`, `autoUpdate`), `logs\`.
+as they arrive, `autoDownloadDays`, `allowSend`, `sendsPerHour`, `accountSendsPerHour`, `autoUpdate`), `fb\<account>\` (a Facebook
+account: its cookies, encrypted-chat keys, Messenger PIN (encrypted) and its own Chrome profile), `sms\<phone>\` (a
+paired phone's keys), `logs\`.
 
 Built on [whatsmeow](https://github.com/tulir/whatsmeow) (MPL-2.0), an open-source implementation of the WhatsApp
-Web protocol, and the [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk).
+Web protocol; [mautrix-meta](https://github.com/mautrix/meta)'s messagix and
+[mautrix-gmessages](https://github.com/mautrix/gmessages)' libgm (AGPL-3.0) for Messenger and Google Messages; and
+the [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk).
 
 ## License
 
